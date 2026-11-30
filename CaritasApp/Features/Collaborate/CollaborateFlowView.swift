@@ -12,6 +12,7 @@ struct CollaborateFlowView: View {
         NavigationStack(path: $path) {
             CollaborateView(
                 section: $section,
+                onHowToApply: { path.append(.howToApply) },
                 onDonationItemTap: { path.append(.donationDetail(id: $0)) },
                 onBack: onExitToHome
             )
@@ -26,6 +27,8 @@ struct CollaborateFlowView: View {
     @ViewBuilder
     private func destination(for route: CollaborateRoute) -> some View {
         switch route {
+        case .howToApply:
+            VolunteerApplicationInfoView(onBack: goBack)
         case .donationDetail(let id):
             if let item = DonationCatalog.findById(id) {
                 DonationItemDetailView(

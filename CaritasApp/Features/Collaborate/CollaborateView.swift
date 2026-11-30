@@ -4,6 +4,7 @@ import SwiftUI
 /// la sección elegida vive en `AppTabView` para conservarse al cambiar de pestaña.
 struct CollaborateView: View {
     @Binding var section: CollaborateSection
+    let onHowToApply: () -> Void
     let onDonationItemTap: (String) -> Void
     let onBack: () -> Void
 
@@ -19,6 +20,7 @@ struct CollaborateView: View {
             return joinSpeakable(
                 "Forma parte del equipo",
                 "Tu tiempo y experiencia pueden ayudar a otras personas.",
+                "Toca Cómo postularte para consultar los pasos y abrir el formulario.",
                 VolunteerCatalog.opportunities
                     .map { "\($0.title)." }
                     .joined(separator: " "),
@@ -109,6 +111,9 @@ struct CollaborateView: View {
                 .foregroundStyle(Color.cariNavy)
                 .padding(.top, 8)
                 .padding(.bottom, 18)
+
+            SecondaryButton(title: "Cómo postularte", action: onHowToApply)
+                .padding(.bottom, 16)
 
             VStack(spacing: 16) {
                 ForEach(VolunteerCatalog.opportunities) { opportunity in

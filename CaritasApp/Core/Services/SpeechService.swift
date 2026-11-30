@@ -18,6 +18,9 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
     var showUnavailableAlert = false
     private(set) var alertMessage = SpeechService.noSpanishVoiceMessage
 
+    /// Un poco más lenta que la velocidad por defecto para que se entienda mejor.
+    private static let speechRate: Float = AVSpeechUtteranceDefaultSpeechRate * 0.92
+
     @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
     /// Lectura vigente. Los avisos del sintetizador de lecturas anteriores se ignoran.
     @ObservationIgnored private var currentUtterance: AVSpeechUtterance?
@@ -60,7 +63,7 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
 
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        utterance.rate = Self.speechRate
         utterance.pitchMultiplier = 1.0
         currentUtterance = utterance
         synthesizer.speak(utterance)
@@ -95,6 +98,7 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
         logger.info("""
             Voz elegida: \(chosen.name, privacy: .public) \
             idioma=\(chosen.language, privacy: .public) \
+            calidad=\(chosen.quality.rawValue) \
             id=\(chosen.identifier, privacy: .public)
             """)
         return voice
@@ -164,8 +168,9 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
 
 // MARK: - Elección de voz
 
-/// Datos de una voz instalada que se usan para elegirla.
-struct SpeechVoiceInfo: Equatable {
+/// Datos de una voz instalada que se usan para elegirla. Son valores puros sin estado
+/// compartido, por lo que no dependen del actor principal.
+nonisolated struct SpeechVoiceInfo: Equatable {
     let identifier: String
     let name: String
     let language: String
@@ -208,17 +213,21 @@ struct SpeechVoiceInfo: Equatable {
 }
 
 /// Elige la voz de lectura entre las instaladas, sin restricción de género:
-/// 1. Cualquier voz en español de México.
-/// 2. Si no hay, cualquier otra voz en español.
-/// Si no hay ninguna voz en español, devuelve nil. Dentro de cada grupo gana la de mayor
-/// calidad, y luego el identificador, para que la elección sea siempre la misma.
-enum SpeechVoiceSelector {
+/// 1. Voz en español de México de calidad mejorada o premium.
+/// 2. Si no hay, la voz en español de mayor calidad, con preferencia por el español
+///    de América (México, Estados Unidos, Latinoamérica) cuando la calidad es igual.
+/// Si no hay ninguna voz en español, devuelve nil. Los empates se resuelven por
+/// identificador, para que la elección sea siempre la misma.
+nonisolated enum SpeechVoiceSelector {
 
     static func choose(from voices: [SpeechVoiceInfo]) -> SpeechVoiceInfo? {
         let spanish = voices.filter { $0.isSpanish && !$0.isSpecialVoice }
 
-        if let mexican = spanish.filter(\.isMexican).min(by: isPreferred) {
-            return mexican
+        let enhancedMexican = spanish.filter {
+            $0.isMexican && $0.quality.rawValue >= AVSpeechSynthesisVoiceQuality.enhanced.rawValue
+        }
+        if let best = enhancedMexican.min(by: isPreferred) {
+            return best
         }
         return spanish.min(by: isPreferred)
     }
@@ -227,6 +236,21 @@ enum SpeechVoiceSelector {
         if first.quality.rawValue != second.quality.rawValue {
             return first.quality.rawValue > second.quality.rawValue
         }
+        if first.regionRank != second.regionRank {
+            return first.regionRank < second.regionRank
+        }
         return first.identifier < second.identifier
+    }
+}
+
+nonisolated private extension SpeechVoiceInfo {
+    /// Menor es mejor: español de México, luego de Estados Unidos y Latinoamérica.
+    var regionRank: Int {
+        switch language.replacingOccurrences(of: "_", with: "-").lowercased() {
+        case "es-mx": return 0
+        case "es-us": return 1
+        case "es-419": return 2
+        default: return 3
+        }
     }
 }

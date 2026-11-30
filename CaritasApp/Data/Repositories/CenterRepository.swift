@@ -41,10 +41,6 @@ struct CenterRepository {
         }
     }
 
-    func findAll() -> [Center] {
-        centers
-    }
-
     func findById(_ id: String?) -> Center? {
         centers.first { $0.id == id }
     }

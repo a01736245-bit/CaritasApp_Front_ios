@@ -22,8 +22,4 @@ struct CariTypography {
     // Texto de botones grandes: "Empezar", "Ver lugares".
 
     static let labelLarge = Font.system(size: 18, weight: .bold)
-
-    // Etiquetas de la barra de navegación inferior.
-
-    static let labelSmall = Font.system(size: 13, weight: .medium)
 }

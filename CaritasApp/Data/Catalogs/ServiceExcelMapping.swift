@@ -27,9 +27,6 @@ enum ServiceExcelMapping {
         "auxilio_migrantes_y_peregrinos": ["auxilio_migrantes_y_peregrinos"]
     ]
 
-    /// Servicios del catálogo sin una clave confirmada en los datos de centros.
-    static let pendingServiceIds: Set<String> = ["recibir_ropa"]
-
     /// Claves de servicio de los centros que respaldan `serviceId`,
     /// o una lista vacía si no hay relación confirmada.
     static func excelKeys(for serviceId: String) -> [String] {

@@ -81,8 +81,8 @@ struct ServicesFlowView: View {
             }
         case .guide:
             OrientationFlowView(
-                onExit: goBack,
-                onOpenCategory: { path.append(.category(id: $0)) }
+                onExit: exitToServices,
+                onOpenCategory: openCategoryFromGuide
             )
             .id(orientationSession)
         case .locationChoice(let serviceId):
@@ -105,7 +105,7 @@ struct ServicesFlowView: View {
                 loadFailed: centerRepository.didFailToLoad,
                 onCenterTap: { path.append(.centerDetail(id: $0)) },
                 onShowMap: { path.append(.map(serviceId: serviceId, zone: zone)) },
-                onChooseOtherZone: { path.append(.zoneSelection(serviceId: serviceId)) },
+                onChooseOtherZone: { chooseOtherZone(serviceId: serviceId) },
                 onBack: goBack
             )
         case .centerDetail(let id):
@@ -121,6 +121,32 @@ struct ServicesFlowView: View {
                 onBackToList: goBack,
                 onBack: goBack
             )
+        }
+    }
+
+    /// Sale del orientador hacia la pantalla principal de Servicios.
+    private func exitToServices() {
+        path = []
+        servicesReturn = nil
+    }
+
+    /// Abre una categoría en lugar del orientador, para que Atrás no regrese a él.
+    private func openCategoryFromGuide(_ id: String) {
+        if path.last == .guide {
+            path.removeLast()
+        }
+        path.append(.category(id: id))
+    }
+
+    /// Desde Centros, regresa a la selección de zona si venía de ella; si no, la sustituye.
+    private func chooseOtherZone(serviceId: String?) {
+        if path.count >= 2, case .zoneSelection = path[path.count - 2] {
+            path.removeLast()
+        } else {
+            if case .centers = path.last {
+                path.removeLast()
+            }
+            path.append(.zoneSelection(serviceId: serviceId))
         }
     }
 

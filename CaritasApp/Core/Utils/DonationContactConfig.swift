@@ -2,8 +2,8 @@ import Foundation
 
 /// Contactos de Procuración de Fondos. Son distintos de los de Voluntariado.
 enum DonationContactConfig {
-    static let whatsAppPhone = "522225728964"
-    static let whatsAppLabel = "222 572 89 64"
+    static let whatsAppPhone = "5217671201387"
+    static let whatsAppLabel = "+52 1 767 120 1387"
     static let phoneURLString = "tel:+522225133860"
     static let phoneLabel = "222 513 38 60"
     static let email = "procuracion@caritaspuebla.org"

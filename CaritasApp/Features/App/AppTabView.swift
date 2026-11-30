@@ -30,14 +30,13 @@ struct AppTabView: View {
 
     init() {
         #if canImport(UIKit)
-        UITabBar.appearance().unselectedItemTintColor = UIColor(Color.cariNavy)
-        UITabBar.appearance().backgroundColor = UIColor(Color.cariBackground)
+        Self.configureTabBarAppearance()
         #endif
     }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab("Inicio", systemImage: "house", value: AppTab.inicio) {
+            Tab(value: AppTab.inicio) {
                 NavigationStack {
                     HomeView(
                         onNecesitoAyuda: {
@@ -57,9 +56,11 @@ struct AppTabView: View {
                     )
                 }
                 .withHiddenNavigationBar()
+            } label: {
+                tabLabel("Inicio", symbol: selectedTab == .inicio ? "house.fill" : "house")
             }
 
-            Tab("Servicios", systemImage: "square.grid.2x2", value: AppTab.servicios) {
+            Tab(value: AppTab.servicios) {
                 ServicesFlowView(
                     path: $servicesPath,
                     servicesReturn: $servicesReturn,
@@ -67,9 +68,11 @@ struct AppTabView: View {
                     onExitToHome: { selectedTab = .inicio },
                     onReturn: { selectedTab = $0 }
                 )
+            } label: {
+                tabLabel("Servicios", symbol: "square.grid.2x2")
             }
 
-            Tab("Colaborar", systemImage: "hands.sparkles", value: AppTab.colaborar) {
+            Tab(value: AppTab.colaborar) {
                 CollaborateFlowView(
                     path: $collaboratePath,
                     section: $collaborateSection,
@@ -78,9 +81,11 @@ struct AppTabView: View {
                         openServices(.centers(serviceId: nil, zone: nil), returningTo: .colaborar)
                     }
                 )
+            } label: {
+                tabLabel("Colaborar", symbol: "hands.sparkles")
             }
 
-            Tab("Ayuda", systemImage: "questionmark.circle", value: AppTab.ayuda) {
+            Tab(value: AppTab.ayuda) {
                 NavigationStack {
                     HelpView(
                         onGuideTap: { openServices(.guide, returningTo: .ayuda) },
@@ -91,13 +96,11 @@ struct AppTabView: View {
                     )
                 }
                 .withHiddenNavigationBar()
+            } label: {
+                tabLabel("Ayuda", symbol: selectedTab == .ayuda ? "questionmark.circle.fill" : "questionmark.circle")
             }
         }
         .tint(Color.cariRed)
-        #if os(iOS)
-        .toolbarBackground(Color.cariBackground, for: .tabBar)
-        .toolbarBackgroundVisibility(.visible, for: .tabBar)
-        #endif
         .onChange(of: selectedTab) { _, newTab in
             speech?.stop()
             // Al salir de Servicios, el regreso especial hacia otra pestaña deja de ser válido.
@@ -108,6 +111,20 @@ struct AppTabView: View {
         .onChange(of: servicesPath) { speech?.stop() }
         .onChange(of: collaboratePath) { speech?.stop() }
         .onChange(of: collaborateSection) { speech?.stop() }
+    }
+
+    /// Etiqueta de pestaña con el icono en rojo fijo: la barra del sistema no siempre
+    /// respeta los colores de `UITabBarAppearance`.
+    private func tabLabel(_ title: String, symbol: String) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            #if canImport(UIKit)
+            Image(uiImage: Self.redTabIcon(symbol))
+            #else
+            Image(systemName: symbol)
+            #endif
+        }
     }
 
     /// Abre una ruta de Servicios sobre la ruta actual y recuerda la pestaña de origen,
@@ -126,6 +143,57 @@ struct AppTabView: View {
         selectedTab = .servicios
     }
 }
+
+#if canImport(UIKit)
+extension AppTabView {
+    /// Icono de pestaña ya dibujado en rojo. Al ser una imagen normal y no un símbolo,
+    /// el sistema no lo vuelve a teñir con el color de las pestañas no seleccionadas.
+    static func redTabIcon(_ symbol: String) -> UIImage {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 22, weight: .regular)
+        guard let base = UIImage(systemName: symbol, withConfiguration: configuration) else {
+            return UIImage()
+        }
+        let tinted = base.withTintColor(UIColor(Color.cariRed), renderingMode: .alwaysOriginal)
+        let rendered = UIGraphicsImageRenderer(size: tinted.size).image { _ in
+            tinted.draw(at: .zero)
+        }
+        return rendered.withRenderingMode(.alwaysOriginal)
+    }
+
+    /// Colores explícitos para todos los estados: los iconos siempre son rojos y las
+    /// etiquetas siempre se leen sobre fondo blanco; la pestaña activa se distingue en negrita.
+    static func configureTabBarAppearance() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(Color.cariBackground)
+        appearance.shadowColor = UIColor(Color.cariBorder)
+
+        let red = UIColor(Color.cariRed)
+        let navy = UIColor(Color.cariNavy)
+
+        let item = UITabBarItemAppearance()
+        item.normal.iconColor = red
+        item.normal.titleTextAttributes = [
+            .foregroundColor: navy,
+            .font: UIFont.systemFont(ofSize: 11, weight: .medium)
+        ]
+        item.selected.iconColor = red
+        item.selected.titleTextAttributes = [
+            .foregroundColor: red,
+            .font: UIFont.systemFont(ofSize: 11, weight: .bold)
+        ]
+
+        appearance.stackedLayoutAppearance = item
+        appearance.inlineLayoutAppearance = item
+        appearance.compactInlineLayoutAppearance = item
+
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+        UITabBar.appearance().tintColor = red
+        UITabBar.appearance().unselectedItemTintColor = red
+    }
+}
+#endif
 
 extension View {
     @ViewBuilder
