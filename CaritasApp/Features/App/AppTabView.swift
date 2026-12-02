@@ -101,6 +101,11 @@ struct AppTabView: View {
             }
         }
         .tint(Color.cariRed)
+        // La app solo tiene paleta clara: evita que la barra y su resaltado se vean oscuros.
+        .preferredColorScheme(.light)
+        #if os(iOS)
+        .toolbarColorScheme(.light, for: .tabBar)
+        #endif
         .onChange(of: selectedTab) { _, newTab in
             speech?.stop()
             // Al salir de Servicios, el regreso especial hacia otra pestaña deja de ser válido.

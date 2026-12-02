@@ -120,10 +120,6 @@ struct HelpView: View {
                 action: callOffice
             )
             SecondaryButton(title: "Escribir por WhatsApp", action: writeByWhatsApp)
-
-            Text("WhatsApp: \(HelpContactConfig.whatsAppLabel)")
-                .font(CariTypography.bodyMedium)
-                .foregroundStyle(Color.cariNavyMuted)
         }
         .padding(18)
         .modifier(CardBackground(cornerRadius: 16))
